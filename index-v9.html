@@ -1,0 +1,2646 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>教育ポータル</title>
+  <style>
+    :root {
+      --bg: #0f0f0f;
+      --surface: #181818;
+      --surface-2: #202020;
+      --surface-hover: #272727;
+      --text: #f1f1f1;
+      --text-muted: #aaaaaa;
+      --border: #303030;
+      --accent: #ff0033;
+      --accent-hover: #e0002d;
+      --blue: #3ea6ff;
+      --green: #22c55e;
+      --yellow: #eab308;
+      --danger: #ef4444;
+      --chip-bg: #272727;
+      --chip-active-bg: #f1f1f1;
+      --chip-active-text: #0f0f0f;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* オーバーレイ画面（パスワードロック / ログイン・新規登録） */
+    .full-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-y: auto;
+    }
+
+    .full-overlay.hidden { display: none; }
+
+    .auth-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px 24px;
+      width: 100%;
+      max-width: 420px;
+      text-align: center;
+    }
+
+    .auth-card .badge {
+      display: inline-block;
+      background: var(--accent);
+      color: #fff;
+      padding: 4px 14px;
+      border-radius: 8px;
+      font-size: 1.4rem;
+      font-weight: 800;
+      margin-bottom: 16px;
+    }
+
+    .auth-card h2 { font-size: 1.2rem; margin-bottom: 8px; }
+    .auth-card p { color: var(--text-muted); font-size: 0.88rem; margin-bottom: 18px; line-height: 1.5; }
+
+    .auth-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .auth-tab {
+      flex: 1;
+      padding: 10px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .auth-tab.active {
+      background: var(--text);
+      color: var(--bg);
+      border-color: var(--text);
+    }
+
+    .auth-card input {
+      width: 100%;
+      background: #121212;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      color: var(--text);
+      font-size: 0.98rem;
+      margin-bottom: 12px;
+      outline: none;
+    }
+
+    .auth-card input:focus { border-color: var(--blue); }
+
+    .auth-card button[type="submit"] {
+      width: 100%;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 24px;
+      padding: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+
+    .auth-card button[type="submit"]:hover { background: var(--accent-hover); }
+    .form-error { color: #ff6b6b; font-size: 0.88rem; margin-top: 10px; min-height: 1.2em; }
+    .form-success { color: #4ade80; font-size: 0.88rem; margin-top: 10px; min-height: 1.2em; }
+
+    /* ヘッダー */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(15, 15, 15, 0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .logo {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      user-select: none;
+    }
+
+    .logo .badge {
+      background: var(--accent);
+      color: #fff;
+      padding: 2px 10px;
+      border-radius: 6px;
+      font-size: 1.05rem;
+    }
+
+    .search-bar { flex: 1; min-width: 220px; max-width: 580px; display: flex; }
+
+    .search-bar input {
+      flex: 1;
+      background: #121212;
+      border: 1px solid var(--border);
+      border-right: none;
+      border-radius: 24px 0 0 24px;
+      padding: 10px 16px;
+      color: var(--text);
+      font-size: 0.92rem;
+      outline: none;
+    }
+
+    .search-bar input:focus { border-color: var(--blue); }
+
+    .search-bar button {
+      background: var(--surface-hover);
+      border: 1px solid var(--border);
+      border-radius: 0 24px 24px 0;
+      padding: 0 18px;
+      color: var(--text);
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+
+    .search-bar button:hover { background: #3a3a3a; }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      background: var(--surface-hover);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 20px;
+      font-size: 0.83rem;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .btn:hover { background: #3a3a3a; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-danger { background: rgba(239,68,68,0.18); border-color: var(--danger); color: #fca5a5; }
+    .btn-danger:hover { background: rgba(239,68,68,0.35); }
+    .btn-warn { background: rgba(234,179,8,0.18); border-color: var(--yellow); color: #fde047; }
+    .btn-warn:hover { background: rgba(234,179,8,0.32); }
+    .btn-success { background: rgba(34,197,94,0.18); border-color: var(--green); color: #86efac; }
+    .btn-success:hover { background: rgba(34,197,94,0.32); }
+    .btn-blue { background: rgba(62,166,255,0.18); border-color: var(--blue); color: #93c5fd; }
+    .btn-blue:hover { background: rgba(62,166,255,0.32); }
+    .btn-sm { padding: 5px 10px; font-size: 0.78rem; }
+
+    .api-status-dot { width: 8px; height: 8px; border-radius: 50%; background: #666; display: inline-block; }
+    .api-status-dot.set { background: var(--green); }
+
+    .user-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.82rem;
+    }
+
+    .role-badge {
+      font-size: 0.7rem;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-weight: 700;
+    }
+
+    .role-admin { background: var(--accent); color: #fff; }
+    .role-user { background: #333; color: #ddd; }
+    .status-active { color: #4ade80; font-weight: 700; }
+    .status-suspended { color: #facc15; font-weight: 700; }
+    .status-banned { color: #f87171; font-weight: 700; }
+
+    main { max-width: 1440px; margin: 0 auto; padding: 20px 16px 60px; }
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .chips { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 12px; margin-bottom: 16px; }
+    .chip {
+      background: var(--chip-bg);
+      color: var(--text);
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .chip.active, .chip:hover { background: var(--chip-active-bg); color: var(--chip-active-text); }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 18px 0 14px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .section-title { font-size: 1.25rem; font-weight: 700; }
+    .sub-section-title { font-size: 1.05rem; font-weight: 700; margin: 18px 0 12px; color: var(--text); }
+
+
+    /* ホーム ポータル（ボタン＋YouTube検索のみ） */
+    .home-portal {
+      max-width: 780px;
+      margin: 40px auto 20px;
+      text-align: center;
+      padding: 24px 16px;
+    }
+
+    .home-portal-title {
+      font-size: 2rem;
+      font-weight: 800;
+      margin-bottom: 10px;
+      letter-spacing: -0.5px;
+    }
+
+    .home-portal-sub {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      margin-bottom: 24px;
+    }
+
+    .home-search-form {
+      display: flex;
+      max-width: 620px;
+      margin: 0 auto 30px;
+    }
+
+    .home-search-form input {
+      flex: 1;
+      background: #121212;
+      border: 1px solid var(--border);
+      border-right: none;
+      border-radius: 28px 0 0 28px;
+      padding: 14px 20px;
+      color: var(--text);
+      font-size: 1rem;
+      outline: none;
+    }
+
+    .home-search-form input:focus {
+      border-color: var(--blue);
+    }
+
+    .home-search-form button {
+      background: var(--accent);
+      color: #fff;
+      border: 1px solid var(--accent);
+      border-radius: 0 28px 28px 0;
+      padding: 0 26px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .home-search-form button:hover {
+      background: var(--accent-hover);
+    }
+
+    .portal-btn-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 16px;
+      margin-top: 10px;
+    }
+
+    .portal-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 26px 18px;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .portal-btn:hover {
+      background: var(--surface-hover);
+      transform: translateY(-3px);
+    }
+
+    .portal-btn.yt:hover { border-color: #ff0033; }
+    .portal-btn.x:hover { border-color: #1d9bf0; }
+    .portal-btn.ig:hover { border-color: #e1306c; }
+    .portal-btn.chat:hover { border-color: #22c55e; }
+
+    .portal-btn-icon {
+      width: 54px;
+      height: 54px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      font-weight: 900;
+      color: #fff;
+    }
+
+    .portal-btn-icon.yt { background: #ff0033; }
+    .portal-btn-icon.x { background: #1d9bf0; }
+    .portal-btn-icon.ig { background: linear-gradient(135deg, #f58529, #dd2a7b, #8134af); }
+    .portal-btn-icon.chat { background: #22c55e; }
+
+    .portal-btn-label {
+      font-size: 1.15rem;
+      font-weight: 800;
+    }
+
+    .portal-btn-desc {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .sns-tabs {
+      display: flex;
+      gap: 8px;
+      margin: 12px 0;
+      flex-wrap: wrap;
+    }
+
+    .sns-tab-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 7px 14px;
+      border-radius: 18px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .sns-tab-btn.active {
+      background: var(--text);
+      color: var(--bg);
+      border-color: var(--text);
+    }
+
+    /* チャンネル・動画グリッド */
+    .channel-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 14px;
+      margin-bottom: 12px;
+    }
+
+    .channel-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+
+    .channel-card:hover { background: var(--surface-hover); transform: translateY(-2px); }
+    .channel-avatar { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; background: #222; flex-shrink: 0; }
+    .channel-info { min-width: 0; flex: 1; }
+    .channel-name { font-size: 1rem; font-weight: 700; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .channel-desc { font-size: 0.82rem; color: var(--text-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.4; }
+    .channel-badge { display: inline-block; font-size: 0.72rem; background: #2a2a2a; color: #ddd; padding: 2px 8px; border-radius: 10px; margin-bottom: 4px; }
+
+    /* チャンネル専用ページ */
+    .channel-header-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .channel-page-avatar {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: #222;
+      flex-shrink: 0;
+      border: 2px solid var(--border);
+    }
+
+    .channel-page-info {
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .channel-page-title {
+      font-size: 1.5rem;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .channel-page-stats {
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      margin-bottom: 8px;
+    }
+
+    .channel-page-desc {
+      color: #d4d4d4;
+      font-size: 0.9rem;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      max-height: 110px;
+      overflow-y: auto;
+    }
+
+    .channel-page-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+
+    /* ホーム SNS（X・Instagram）検索・アカウント表示セクション（非埋め込み） */
+    .sns-section {
+      margin-top: 28px;
+    }
+
+    .sns-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 18px;
+    }
+
+    .sns-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      overflow: hidden;
+    }
+
+    .sns-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .sns-card-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .sns-search-form {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .sns-search-form input {
+      flex: 1;
+      background: #121212;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 8px 14px;
+      color: var(--text);
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    .sns-search-form input:focus {
+      border-color: var(--blue);
+    }
+
+    .sns-profile-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .sns-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 800;
+      font-size: 1.2rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .sns-avatar.x-bg { background: #1d9bf0; }
+    .sns-avatar.ig-bg { background: linear-gradient(135deg, #f58529, #dd2a7b, #8134af); }
+
+    .sns-profile-info {
+      flex: 1;
+      min-width: 140px;
+    }
+
+    .sns-profile-name {
+      font-weight: 700;
+      font-size: 0.98rem;
+    }
+
+    .sns-profile-handle {
+      color: var(--text-muted);
+      font-size: 0.82rem;
+    }
+
+    .sns-posts-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 320px;
+      overflow-y: auto;
+    }
+
+    .sns-post-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .sns-post-meta {
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      margin-bottom: 4px;
+    }
+
+    .sns-post-text {
+      font-size: 0.9rem;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .sns-note {
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      line-height: 1.5;
+      margin-top: 8px;
+    }
+
+    .video-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px 16px; }
+    .search-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 24px 20px; }
+
+    .video-card { background: transparent; border-radius: 12px; overflow: hidden; cursor: pointer; transition: transform 0.15s ease; }
+    .video-card:hover { transform: translateY(-2px); }
+    .thumb-wrap { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #222; border-radius: 12px; overflow: hidden; }
+    .thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .duration-badge { position: absolute; right: 8px; bottom: 8px; background: rgba(0, 0, 0, 0.85); color: #fff; font-size: 0.78rem; font-weight: 600; padding: 2px 6px; border-radius: 4px; }
+    .video-info { padding: 10px 4px 0; }
+    .video-title { font-size: 1rem; font-weight: 600; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 4px; }
+    .video-meta { font-size: 0.84rem; color: var(--text-muted); }
+
+    /* プレイヤー */
+    .mode-switcher { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
+    .mode-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .mode-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    .player-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #000;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .player-container iframe { width: 100%; height: 100%; border: none; }
+
+    .player-toolbar {
+      margin-top: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .fallback-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      text-align: center;
+      margin-top: 16px;
+    }
+    .fallback-box h3 { margin-bottom: 10px; }
+    .fallback-box p { color: var(--text-muted); font-size: 0.92rem; line-height: 1.6; margin-bottom: 16px; }
+    .status-text { color: var(--text-muted); font-size: 0.9rem; margin: 12px 0; }
+
+
+    /* 動画コメント欄 */
+    .comments-section {
+      margin-top: 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    .comments-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .comments-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .comment-item {
+      display: flex;
+      gap: 12px;
+      padding: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .comment-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: #2a2a2a;
+      flex-shrink: 0;
+    }
+
+    .comment-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .comment-author-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+
+    .comment-author {
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .comment-meta {
+      color: var(--text-muted);
+      font-size: 0.78rem;
+    }
+
+    .comment-text {
+      font-size: 0.92rem;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* チャット */
+    .panel-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    .chat-messages {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 55vh;
+      overflow-y: auto;
+      padding: 8px 4px;
+      margin-bottom: 14px;
+    }
+
+    .chat-msg {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+    }
+
+    .chat-msg.is-hidden {
+      opacity: 0.55;
+      border-style: dashed;
+      border-color: var(--yellow);
+    }
+
+    .chat-msg-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+      flex-wrap: wrap;
+    }
+
+    .chat-author { font-weight: 700; font-size: 0.9rem; display: flex; align-items: center; gap: 6px; }
+    .chat-time { color: var(--text-muted); font-size: 0.78rem; }
+    .chat-body { font-size: 0.94rem; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+    .chat-actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+
+    .chat-form {
+      display: flex;
+      gap: 8px;
+    }
+
+    .chat-form input {
+      flex: 1;
+      background: #121212;
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 10px 16px;
+      color: var(--text);
+      font-size: 0.94rem;
+      outline: none;
+    }
+
+    .chat-form input:focus { border-color: var(--blue); }
+
+    /* DM */
+    .dm-layout {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 16px;
+    }
+
+    .dm-user-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 60vh;
+      overflow-y: auto;
+    }
+
+    .dm-user-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .dm-user-item:hover { background: var(--surface-hover); }
+    .dm-user-item.active { border-color: var(--blue); background: rgba(62,166,255,0.12); }
+
+    .dm-bubble-row { display: flex; }
+    .dm-bubble-row.mine { justify-content: flex-end; }
+    .dm-bubble {
+      max-width: 75%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 14px;
+    }
+    .dm-bubble-row.mine .dm-bubble {
+      background: rgba(62,166,255,0.2);
+      border-color: rgba(62,166,255,0.5);
+    }
+
+    /* 管理者ページ */
+    .admin-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .stat-card .label { color: var(--text-muted); font-size: 0.82rem; margin-bottom: 6px; }
+    .stat-card .value { font-size: 1.5rem; font-weight: 800; }
+
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 680px;
+    }
+    th, td {
+      text-align: left;
+      padding: 12px 10px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.88rem;
+    }
+    th { color: var(--text-muted); font-weight: 600; }
+    .admin-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    /* API設定モーダル */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-y: auto;
+    }
+    .modal-overlay.active { display: flex; }
+    .modal-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      max-width: 580px;
+      width: 100%;
+      padding: 24px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal-box h3 { margin-bottom: 10px; }
+    .modal-box p { color: var(--text-muted); font-size: 0.88rem; line-height: 1.6; margin-bottom: 12px; }
+    .modal-box input {
+      width: 100%;
+      background: #121212;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      color: var(--text);
+      font-size: 0.9rem;
+      margin-bottom: 14px;
+    }
+    .guide-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      font-size: 0.86rem;
+      line-height: 1.65;
+    }
+    .guide-box h4 { margin-bottom: 8px; color: var(--blue); }
+    .guide-box ol { padding-left: 20px; }
+    .guide-box li { margin-bottom: 4px; }
+    .guide-box a { color: var(--blue); }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+
+    @media (max-width: 768px) {
+      .dm-layout { grid-template-columns: 1fr; }
+      .search-grid, .channel-list { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- STEP 1: サイト入場パスワード画面 (asahi) -->
+  <div id="lockScreen" class="full-overlay">
+    <form class="auth-card" onsubmit="checkSitePass(event)">
+      <div class="badge">教育ポータル</div>
+      <h2>教育ポータル入場パスワード</h2>
+      <p>このサイトに入るには入場パスワードが必要です。</p>
+      <input id="sitePassInput" type="password" placeholder="パスワードを入力" autocomplete="off" required />
+      <button type="submit">次へ進む</button>
+      <div id="sitePassError" class="form-error"></div>
+    </form>
+  </div>
+
+  <!-- STEP 2: アカウント作成 / ログイン画面 -->
+  <div id="authScreen" class="full-overlay hidden">
+    <div class="auth-card">
+      <div class="badge">教育ポータル</div>
+      <h2>アカウント認証</h2>
+      <p>ログインまたは新規アカウント作成をしてください。</p>
+
+      <div class="auth-tabs">
+        <button id="tabLogin" class="auth-tab active" onclick="switchAuthTab('login')">ログイン</button>
+        <button id="tabRegister" class="auth-tab" onclick="switchAuthTab('register')">アカウント作成</button>
+      </div>
+
+      <!-- ログインフォーム -->
+      <form id="loginForm" onsubmit="handleLogin(event)">
+        <input id="loginUsername" type="text" placeholder="ユーザー名" autocomplete="username" required />
+        <input id="loginPassword" type="password" placeholder="パスワード" autocomplete="current-password" required />
+        <button type="submit">ログイン</button>
+      </form>
+
+      <!-- 新規作成フォーム -->
+      <form id="registerForm" style="display:none;" onsubmit="handleRegister(event)">
+        <input id="regUsername" type="text" placeholder="新しいユーザー名（3文字以上）" autocomplete="username" required />
+        <input id="regPassword" type="password" placeholder="新しいパスワード（4文字以上）" autocomplete="new-password" required />
+        <input id="regPassword2" type="password" placeholder="パスワード（確認）" autocomplete="new-password" required />
+        <button type="submit">アカウントを作成して入る</button>
+      </form>
+
+      <div id="authError" class="form-error"></div>
+      <div id="authSuccess" class="form-success"></div>
+    </div>
+  </div>
+
+  <!-- メインヘッダー -->
+  <header>
+    <div class="logo" onclick="showHome()">
+      <span class="badge">asahitube</span>
+    </div>
+
+    <form class="search-bar" onsubmit="handleSearch(event)">
+      <input id="searchInput" type="text" placeholder="キーワード検索 または YouTubeのURL / 動画ID を入力..." autocomplete="off" />
+      <button type="submit">検索</button>
+    </form>
+
+    <div class="header-actions">
+      <button class="btn" onclick="showDM()">DM</button>
+      <button id="adminNavBtn" class="btn btn-primary" style="display:none;" onclick="showAdmin()">管理者ページ</button>
+      <button class="btn" onclick="openApiModal()">
+        <span id="apiStatusDot" class="api-status-dot"></span>
+        API設定
+      </button>
+      <span class="user-pill">
+        <span id="headerUsername">-</span>
+        <span id="headerRoleBadge" class="role-badge role-user">USER</span>
+      </span>
+      <button class="btn" onclick="handleLogout()">ログアウト</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ホーム画面（ボタン＋YouTube検索のみ） -->
+    <section id="homeView" class="view active">
+      <div class="home-portal">
+        <div class="home-portal-title">asahitube</div>
+        <p class="home-portal-sub">YouTubeの検索・各サービスページへ移動できます</p>
+
+        <form class="home-search-form" onsubmit="handleHomeSearch(event)">
+          <input id="homeSearchInput" type="text" placeholder="YouTubeのキーワード または URL / 動画ID を入力..." autocomplete="off" />
+          <button type="submit">検索</button>
+        </form>
+
+        <div class="portal-btn-grid">
+          <button class="portal-btn yt" onclick="showYouTube()">
+            <div class="portal-btn-icon yt">▶</div>
+            <div class="portal-btn-label">YouTube</div>
+            <div class="portal-btn-desc">動画・チャンネル・おすすめ</div>
+          </button>
+
+          <button class="portal-btn x" onclick="showXPage()">
+            <div class="portal-btn-icon x">𝕏</div>
+            <div class="portal-btn-label">X（旧Twitter）</div>
+            <div class="portal-btn-desc">アカウント検索・ポスト表示</div>
+          </button>
+
+          <button class="portal-btn ig" onclick="showIGPage()">
+            <div class="portal-btn-icon ig">IG</div>
+            <div class="portal-btn-label">Instagram</div>
+            <div class="portal-btn-desc">アカウント・投稿・リール</div>
+          </button>
+
+          <button class="portal-btn chat" onclick="showChat()">
+            <div class="portal-btn-icon chat">💬</div>
+            <div class="portal-btn-label">チャット</div>
+            <div class="portal-btn-desc">みんなでチャット</div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- YouTube 専用ページ -->
+    <section id="youtubeView" class="view">
+      <div class="section-header">
+        <div class="section-title">YouTube</div>
+        <button class="btn" onclick="showHome()">← ホームに戻る</button>
+      </div>
+
+      <div class="chips" id="categoryChips">
+        <button class="chip active" onclick="quickSearch('すべて', this)">すべて</button>
+        <button class="chip" onclick="quickSearch('勉強 解説', this)">勉強・解説</button>
+        <button class="chip" onclick="quickSearch('プログラミング 入門', this)">プログラミング</button>
+        <button class="chip" onclick="quickSearch('音楽 BGM 作業用', this)">音楽・BGM</button>
+        <button class="chip" onclick="quickSearch('科学 実験', this)">科学・実験</button>
+        <button class="chip" onclick="quickSearch('歴史 わかりやすく', this)">歴史</button>
+      </div>
+
+      <div class="section-header">
+        <div class="section-title">おすすめ動画（クリックして3モード再生）</div>
+      </div>
+      <div class="video-grid" id="homeGrid"></div>
+
+      <div id="historySection" style="display:none;">
+        <div class="section-header">
+          <div class="section-title">最近見た動画</div>
+          <button class="btn" onclick="clearHistory()">履歴を消す</button>
+        </div>
+        <div class="video-grid" id="historyGrid"></div>
+      </div>
+    </section>
+
+    <!-- X（旧Twitter）専用ページ -->
+    <section id="xView" class="view">
+      <div class="section-header">
+        <div class="section-title">X（旧Twitter）</div>
+        <button class="btn" onclick="showHome()">← ホームに戻る</button>
+      </div>
+      <div class="sns-card" style="max-width:760px; margin:0 auto;">
+        <div class="sns-card-header">
+          <div class="sns-card-title">アカウント検索・ポスト表示</div>
+        </div>
+        <form class="sns-search-form" onsubmit="searchXAccount(event)">
+          <input id="xUserInput" type="text" placeholder="投稿者のユーザー名（例: YouTubeJapan / @不要）" autocomplete="off" required />
+          <button class="btn btn-blue" type="submit">表示</button>
+        </form>
+        <div id="xResult">
+          <div class="status-text" style="margin:0;">ユーザー名を入力すると、このサイト内にアカウント情報と最新ポストを表示します。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Instagram 専用ページ -->
+    <section id="igView" class="view">
+      <div class="section-header">
+        <div class="section-title">Instagram</div>
+        <button class="btn" onclick="showHome()">← ホームに戻る</button>
+      </div>
+      <div class="sns-card" style="max-width:760px; margin:0 auto;">
+        <div class="sns-card-header">
+          <div class="sns-card-title">アカウント検索・投稿・リール表示</div>
+        </div>
+        <form class="sns-search-form" onsubmit="searchIGAccount(event)">
+          <input id="igUserInput" type="text" placeholder="投稿者のユーザー名（例: youtube / @不要）" autocomplete="off" required />
+          <button class="btn btn-primary" type="submit">表示</button>
+        </form>
+        <div id="igResult">
+          <div class="status-text" style="margin:0;">ユーザー名を入力すると、アカウント情報と投稿・リール動画への表示切替が出ます。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 検索結果 -->
+    <section id="searchView" class="view">
+      <div class="section-header">
+        <div class="section-title" id="searchHeading">検索結果</div>
+        <button class="btn" onclick="showHome()">← ホームに戻る</button>
+      </div>
+      <div id="searchStatus" class="status-text"></div>
+
+      <div id="channelSection" style="display:none;">
+        <div class="sub-section-title">該当するチャンネル（アカウント）</div>
+        <div class="channel-list" id="channelGrid"></div>
+      </div>
+
+      <div id="videoSection" style="display:none;">
+        <div class="sub-section-title">動画</div>
+        <div class="search-grid" id="searchGrid"></div>
+      </div>
+
+      <div id="searchFallback"></div>
+    </section>
+
+    <!-- チャンネル専用ページ -->
+    <section id="channelView" class="view">
+      <div class="section-header">
+        <div class="section-title" id="channelPageHeading">チャンネル</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn" onclick="showView('searchView')">← 検索結果に戻る</button>
+          <button class="btn" onclick="showHome()">ホーム</button>
+        </div>
+      </div>
+
+      <div class="channel-header-card">
+        <img id="channelPageAvatar" class="channel-page-avatar" src="" alt="" />
+        <div class="channel-page-info">
+          <div id="channelPageTitle" class="channel-page-title">チャンネル名</div>
+          <div id="channelPageStats" class="channel-page-stats"></div>
+          <div id="channelPageDesc" class="channel-page-desc"></div>
+        </div>
+        <div class="channel-page-actions">
+          <a id="channelPageExternalLink" class="btn btn-primary" href="#" target="_blank" rel="noopener noreferrer">YouTube本家で開く</a>
+        </div>
+      </div>
+
+      <div id="channelPageStatus" class="status-text"></div>
+      <div class="search-grid" id="channelPageVideos"></div>
+      <div id="channelPageFallback"></div>
+    </section>
+
+    <!-- プレイヤー画面（3モード） -->
+    <section id="playerView" class="view">
+      <div class="mode-switcher">
+        <button class="btn" onclick="showHome()">← ホームに戻る</button>
+        <button class="mode-btn active" data-mode="nocookie" onclick="switchMode('nocookie')">YouTube Nocookie</button>
+        <button class="mode-btn" data-mode="education" onclick="switchMode('education')">YouTube Education</button>
+        <button class="mode-btn" data-mode="embed" onclick="switchMode('embed')">通常埋め込み (Embed)</button>
+      </div>
+
+      <div class="player-container">
+        <iframe
+          id="ytPlayer"
+          src=""
+          title="YouTube video player"
+          allow="autoplay; encrypted-media; picture-in-picture"
+          referrerpolicy="no-referrer"
+          allowfullscreen
+        ></iframe>
+      </div>
+
+      <div class="player-toolbar">
+        <div>
+          <div id="currentTitle" style="font-weight:700; font-size:1.05rem;">動画を再生中</div>
+          <div id="currentModeInfo" style="color:var(--text-muted); font-size:0.85rem; margin-top:4px;"></div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn" onclick="tryNextMode()">別モードを試す</button>
+          <a id="openOriginalLink" class="btn btn-primary" href="#" target="_blank" rel="noopener noreferrer">YouTube本家で開く</a>
+        </div>
+      </div>
+
+      <!-- 動画コメント欄（YouTube API / Piped / Invidious 自動取得） -->
+      <div class="comments-section">
+        <div class="comments-header">
+          <div class="sub-section-title" style="margin:0;">コメント</div>
+          <button class="btn btn-sm" onclick="loadVideoComments(currentVideoId)">再読み込み</button>
+        </div>
+        <div id="commentsStatus" class="status-text" style="margin:0;"></div>
+        <div id="commentsList" class="comments-list"></div>
+      </div>
+    </section>
+
+    <!-- みんなチャット画面 -->
+    <section id="chatView" class="view">
+      <div class="section-header">
+        <div class="section-title">みんなチャット</div>
+        <button class="btn" onclick="showHome()">← ホームに戻る</button>
+      </div>
+      <div class="panel-card">
+        <div id="chatMessages" class="chat-messages"></div>
+        <form class="chat-form" onsubmit="sendChatMessage(event)">
+          <input id="chatInput" type="text" placeholder="メッセージを入力..." maxlength="400" required />
+          <button class="btn btn-primary" type="submit">送信</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- DM（ダイレクトメッセージ）画面 -->
+    <section id="dmView" class="view">
+      <div class="section-header">
+        <div class="section-title">DM（ダイレクトメッセージ）</div>
+        <button class="btn" onclick="showHome()">← ホームに戻る</button>
+      </div>
+      <div class="panel-card">
+        <form class="chat-form" style="margin-bottom:14px;" onsubmit="openDMByName(event)">
+          <input id="dmTargetInput" type="text" placeholder="相手のユーザー名を入力してDMを開く..." autocomplete="off" required />
+          <button class="btn btn-blue" type="submit">DMを開く</button>
+        </form>
+        <div id="dmTargetError" class="form-error" style="margin-top:-6px;margin-bottom:10px;min-height:1em;"></div>
+        <div id="dmTargetTitle" class="sub-section-title" style="margin-top:0;">相手のユーザー名を入力してください</div>
+        <div id="dmMessages" class="chat-messages" style="min-height:240px;"></div>
+        <form class="chat-form" onsubmit="sendDMMessage(event)">
+          <input id="dmInput" type="text" placeholder="DMを入力..." maxlength="400" required />
+          <button class="btn btn-primary" type="submit">送信</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- 管理者ページ -->
+    <section id="adminView" class="view">
+      <div class="section-header">
+        <div class="section-title">管理者ダッシュボード</div>
+        <button class="btn" onclick="showHome()">← ホームへ</button>
+      </div>
+
+      <div class="admin-stats" id="adminStats"></div>
+
+      <div class="panel-card" style="margin-bottom:20px;">
+        <div class="sub-section-title" style="margin-top:0;">アカウント管理（停止 / 垢BAN / 管理者権限）</div>
+        <p style="color:var(--text-muted); font-size:0.84rem; margin-bottom:12px;">
+          ※このデモは単一HTMLファイルのため、アカウント・チャット・DMのデータはこのブラウザの <code>localStorage</code> に保存されます。
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ユーザー名</th>
+                <th>権限</th>
+                <th>状態</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="adminUserTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <div class="sub-section-title" style="margin-top:0;">チャットコメント管理（非表示 / 復元 / 削除）</div>
+        <div id="adminChatList" class="chat-messages" style="max-height:40vh;"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- API設定モーダル（＋かんたん作成ガイド付き） -->
+  <div id="apiModal" class="modal-overlay">
+    <div class="modal-box">
+      <h3>YouTube Data API v3 キー設定（個人用）</h3>
+      <p>
+        キーはお使いのブラウザ内（<code>localStorage</code>）にのみ保存されます。未設定の場合は公開API（Piped / Invidious）で自動検索します。
+      </p>
+
+      <div class="guide-box">
+        <h4>かんたん！APIキーの作り方（5ステップ）</h4>
+        <ol>
+          <li><a href="https://console.cloud.google.com/" target="_blank" rel="noopener noreferrer">Google Cloud Console</a> を開いてログインします。</li>
+          <li>上部の「プロジェクトの選択」→「新しいプロジェクト」で名前（例：<code>minus-tube</code>）を入れて作成します。</li>
+          <li>左メニューの「APIとサービス」→「ライブラリ」から <strong>YouTube Data API v3</strong> を探して「有効にする」を押します。</li>
+          <li>左メニューの「認証情報」→「認証情報を作成」→「APIキー」を押します。</li>
+          <li>表示された <code>AIza...</code> から始まるキーをコピーして、下の欄に貼り付けて「保存」を押します。（※「キーを制限」で YouTube Data API v3 だけに絞っておくと安心です）</li>
+        </ol>
+      </div>
+
+      <input id="apiKeyInput" type="text" placeholder="AIzaSy...（自分の YouTube Data API v3 キー）" autocomplete="off" />
+      <div class="modal-actions">
+        <button class="btn" onclick="clearApiKey()">キーを削除</button>
+        <button class="btn" onclick="closeApiModal()">キャンセル</button>
+        <button class="btn btn-primary" onclick="saveApiKey()">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ====== 定数・初期設定 ======
+    const SITE_PASSWORD = "asahi";
+    const KEYS = {
+      siteUnlocked: "mtube_site_unlocked",
+      users: "mtube_users_v1",
+      currentUser: "mtube_current_user",
+      chats: "mtube_chats_v1",
+      dms: "mtube_dms_v1",
+      history: "mtube_history",
+      apiKey: "mtube_yt_api_key"
+    };
+
+    const RECOMMENDED_VIDEOS = [
+      { id: "ZRtdQ81jPUQ", title: "YOASOBI「アイドル」 Official Music Video", author: "Ayase / YOASOBI", duration: "3:46" },
+      { id: "x8VYWazR5mE", title: "YOASOBI「夜に駆ける」 Official Music Video", author: "Ayase / YOASOBI", duration: "4:22" },
+      { id: "SX_ViT4Ra7k", title: "米津玄師 - Lemon Kenshi Yonezu", author: "Kenshi Yonezu  米津玄師", duration: "4:35" },
+      { id: "1tk1pqwrOys", title: "Ado「うっせぇわ」", author: "Ado", duration: "3:26" },
+      { id: "e_04ZrNroTo", title: "HikakinTV 公式チャンネル動画", author: "HikakinTV", duration: "" },
+      { id: "6L8e7X5sL3Q", title: "QuizKnock 公式チャンネル動画", author: "QuizKnock", duration: "" }
+    ];
+
+    const PIPED_APIS = [
+      "https://pipedapi.kavin.rocks",
+      "https://pipedapi.adminforge.de",
+      "https://api.piped.yt"
+    ];
+
+    const INVIDIOUS_APIS = [
+      "https://inv.nadeko.net",
+      "https://invidious.nerdvpn.de",
+      "https://yewtu.be"
+    ];
+
+    let currentVideoId = "";
+    let currentMode = "nocookie";
+    let selectedDMUser = "";
+
+    // ====== ストレージ管理 ======
+    function getUsers() {
+      let users = [];
+      try { users = JSON.parse(localStorage.getItem(KEYS.users) || "[]"); } catch (e) {}
+      if (!users.some(u => u.username === "asahitube")) {
+        users.unshift({
+          username: "asahitube",
+          password: "ryuu1216",
+          role: "admin",
+          status: "active",
+          isRootAdmin: true,
+          createdAt: Date.now()
+        });
+        saveUsers(users);
+      }
+      return users;
+    }
+
+    function saveUsers(users) {
+      localStorage.setItem(KEYS.users, JSON.stringify(users));
+    }
+
+    function getCurrentUser() {
+      const uname = sessionStorage.getItem(KEYS.currentUser);
+      if (!uname) return null;
+      return getUsers().find(u => u.username === uname) || null;
+    }
+
+    function getChats() {
+      try { return JSON.parse(localStorage.getItem(KEYS.chats) || "[]"); } catch (e) { return []; }
+    }
+
+    function saveChats(chats) {
+      localStorage.setItem(KEYS.chats, JSON.stringify(chats));
+    }
+
+    function getDMs() {
+      try { return JSON.parse(localStorage.getItem(KEYS.dms) || "[]"); } catch (e) { return []; }
+    }
+
+    function saveDMs(dms) {
+      localStorage.setItem(KEYS.dms, JSON.stringify(dms));
+    }
+
+    // ====== ユーティリティ ======
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function formatTime(ts) {
+      const d = new Date(ts);
+      return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    }
+
+    function formatDuration(sec) {
+      if (!sec || sec < 0) return "";
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+      return `${m}:${String(s).padStart(2, "0")}`;
+    }
+
+    // ====== 認証フロー（サイトパスワード → ログイン/登録） ======
+    function initAuthFlow() {
+      getUsers(); // 管理者アカウント初期化
+      const siteUnlocked = sessionStorage.getItem(KEYS.siteUnlocked) === "1";
+      const user = getCurrentUser();
+
+      if (!siteUnlocked) {
+        document.title = "教育ポータル";
+        document.getElementById("lockScreen").classList.remove("hidden");
+        document.getElementById("authScreen").classList.add("hidden");
+        return;
+      }
+
+      document.getElementById("lockScreen").classList.add("hidden");
+
+      if (!user || user.status !== "active") {
+        document.title = "教育ポータル";
+        sessionStorage.removeItem(KEYS.currentUser);
+        document.getElementById("authScreen").classList.remove("hidden");
+        return;
+      }
+
+      document.getElementById("authScreen").classList.add("hidden");
+      document.title = "asahitube";
+      applyUserHeader(user);
+
+      // 管理者アカウントでログイン直後は管理者ページを表示
+      if (user.role === "admin") {
+        showAdmin();
+      } else {
+        showHome();
+      }
+    }
+
+    function checkSitePass(e) {
+      e.preventDefault();
+      const val = document.getElementById("sitePassInput").value;
+      const err = document.getElementById("sitePassError");
+      if (val === SITE_PASSWORD) {
+        sessionStorage.setItem(KEYS.siteUnlocked, "1");
+        err.textContent = "";
+        document.getElementById("lockScreen").classList.add("hidden");
+        document.getElementById("authScreen").classList.remove("hidden");
+      } else {
+        err.textContent = "パスワードが違います";
+      }
+    }
+
+    function switchAuthTab(tab) {
+      const isLogin = tab === "login";
+      document.getElementById("tabLogin").classList.toggle("active", isLogin);
+      document.getElementById("tabRegister").classList.toggle("active", !isLogin);
+      document.getElementById("loginForm").style.display = isLogin ? "block" : "none";
+      document.getElementById("registerForm").style.display = isLogin ? "none" : "block";
+      document.getElementById("authError").textContent = "";
+      document.getElementById("authSuccess").textContent = "";
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const uname = document.getElementById("loginUsername").value.trim();
+      const pass = document.getElementById("loginPassword").value;
+      const err = document.getElementById("authError");
+      const users = getUsers();
+      const user = users.find(u => u.username === uname && u.password === pass);
+
+      if (!user) {
+        err.textContent = "ユーザー名またはパスワードが違います。";
+        return;
+      }
+      if (user.status === "banned") {
+        err.textContent = "このアカウントは永久BANされています。";
+        return;
+      }
+      if (user.status === "suspended") {
+        err.textContent = "このアカウントは一時停止されています。";
+        return;
+      }
+
+      sessionStorage.setItem(KEYS.currentUser, user.username);
+      err.textContent = "";
+      document.getElementById("authScreen").classList.add("hidden");
+      applyUserHeader(user);
+
+      if (user.role === "admin") showAdmin();
+      else showHome();
+    }
+
+    function handleRegister(e) {
+      e.preventDefault();
+      const uname = document.getElementById("regUsername").value.trim();
+      const pass = document.getElementById("regPassword").value;
+      const pass2 = document.getElementById("regPassword2").value;
+      const err = document.getElementById("authError");
+      const ok = document.getElementById("authSuccess");
+
+      err.textContent = "";
+      ok.textContent = "";
+
+      if (uname.length < 3) {
+        err.textContent = "ユーザー名は3文字以上で入力してください。";
+        return;
+      }
+      if (pass.length < 4) {
+        err.textContent = "パスワードは4文字以上で入力してください。";
+        return;
+      }
+      if (pass !== pass2) {
+        err.textContent = "確認用パスワードが一致しません。";
+        return;
+      }
+
+      const users = getUsers();
+      if (users.some(u => u.username.toLowerCase() === uname.toLowerCase())) {
+        err.textContent = "そのユーザー名はすでに使われています。";
+        return;
+      }
+
+      const newUser = {
+        username: uname,
+        password: pass,
+        role: "user",
+        status: "active",
+        isRootAdmin: false,
+        createdAt: Date.now()
+      };
+      users.push(newUser);
+      saveUsers(users);
+      sessionStorage.setItem(KEYS.currentUser, newUser.username);
+      document.getElementById("authScreen").classList.add("hidden");
+      applyUserHeader(newUser);
+      showHome();
+    }
+
+    function handleLogout() {
+      document.title = "教育ポータル";
+      sessionStorage.removeItem(KEYS.currentUser);
+      selectedDMUser = "";
+      document.getElementById("loginPassword").value = "";
+      document.getElementById("authError").textContent = "";
+      document.getElementById("authSuccess").textContent = "";
+      document.getElementById("authScreen").classList.remove("hidden");
+    }
+
+    function applyUserHeader(user) {
+      document.title = "asahitube";
+      document.getElementById("headerUsername").textContent = user.username;
+      const badge = document.getElementById("headerRoleBadge");
+      const isAdmin = user.role === "admin";
+      badge.textContent = isAdmin ? "ADMIN" : "USER";
+      badge.className = "role-badge " + (isAdmin ? "role-admin" : "role-user");
+      document.getElementById("adminNavBtn").style.display = isAdmin ? "inline-flex" : "none";
+    }
+
+    function ensureActiveUser() {
+      const user = getCurrentUser();
+      if (!user || user.status !== "active") {
+        handleLogout();
+        return null;
+      }
+      return user;
+    }
+
+    // ====== 画面切り替え ======
+    function showView(id) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function showHome() {
+      if (!ensureActiveUser()) return;
+      showView("homeView");
+    }
+
+    function showYouTube() {
+      if (!ensureActiveUser()) return;
+      renderHome();
+      showView("youtubeView");
+    }
+
+    function showXPage() {
+      if (!ensureActiveUser()) return;
+      showView("xView");
+    }
+
+    function showIGPage() {
+      if (!ensureActiveUser()) return;
+      showView("igView");
+    }
+
+    function handleHomeSearch(e) {
+      e.preventDefault();
+      const q = document.getElementById("homeSearchInput").value.trim();
+      if (!q) return;
+      document.getElementById("searchInput").value = q;
+      const vid = extractVideoId(q);
+      if (vid) playVideo(vid, `動画 (${vid})`);
+      else searchVideos(q);
+    }
+
+    function showChat() {
+      if (!ensureActiveUser()) return;
+      renderChat();
+      showView("chatView");
+    }
+
+    function showDM() {
+      if (!ensureActiveUser()) return;
+      renderDM();
+      showView("dmView");
+    }
+
+    function showAdmin() {
+      const user = ensureActiveUser();
+      if (!user || user.role !== "admin") {
+        showHome();
+        return;
+      }
+      renderAdmin();
+      showView("adminView");
+    }
+
+    // ====== APIキー設定 ======
+    function updateApiIndicator() {
+      const hasKey = !!(localStorage.getItem(KEYS.apiKey) || "").trim();
+      document.getElementById("apiStatusDot").classList.toggle("set", hasKey);
+    }
+
+    function openApiModal() {
+      document.getElementById("apiKeyInput").value = localStorage.getItem(KEYS.apiKey) || "";
+      document.getElementById("apiModal").classList.add("active");
+    }
+
+    function closeApiModal() {
+      document.getElementById("apiModal").classList.remove("active");
+    }
+
+    function saveApiKey() {
+      const key = document.getElementById("apiKeyInput").value.trim();
+      if (key) localStorage.setItem(KEYS.apiKey, key);
+      else localStorage.removeItem(KEYS.apiKey);
+      updateApiIndicator();
+      closeApiModal();
+    }
+
+    function clearApiKey() {
+      localStorage.removeItem(KEYS.apiKey);
+      document.getElementById("apiKeyInput").value = "";
+      updateApiIndicator();
+      closeApiModal();
+    }
+
+    // ====== YouTube 3モードプレイヤー ======
+    function extractVideoId(input) {
+      const str = input.trim();
+      if (/^[a-zA-Z0-9_-]{11}$/.test(str)) return str;
+      const m = str.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/|youtube\.com\/live\/|youtube-nocookie\.com\/embed\/|youtubeeducation\.com\/embed\/)([a-zA-Z0-9_-]{11})/);
+      return m ? m[1] : null;
+    }
+
+    function buildEmbedUrl(videoId, mode) {
+      const origin = window.location.origin.startsWith("http")
+        ? `&origin=${encodeURIComponent(window.location.origin)}`
+        : "";
+      if (mode === "nocookie") {
+        return `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0&modestbranding=1`;
+      } else if (mode === "education") {
+        return `https://www.youtubeeducation.com/embed/${videoId}?autoplay=1&rel=0&iv_load_policy=3&cc_load_policy=1`;
+      } else {
+        return `https://www.youtube.com/embed/${videoId}?autoplay=1&playsinline=1&enablejsapi=1${origin}`;
+      }
+    }
+
+    function playVideo(videoId, title = "YouTube動画", author = "") {
+      if (!ensureActiveUser()) return;
+      currentVideoId = videoId;
+      document.getElementById("currentTitle").textContent = title;
+      document.getElementById("openOriginalLink").href = `https://www.youtube.com/watch?v=${videoId}`;
+      updatePlayer();
+      saveHistory({ id: videoId, title, author: author || "YouTube", duration: "" });
+      showView("playerView");
+      loadVideoComments(videoId);
+    }
+
+    function updatePlayer() {
+      const container = document.querySelector(".player-container");
+      const oldIframe = document.getElementById("ytPlayer");
+      const newIframe = document.createElement("iframe");
+      newIframe.id = "ytPlayer";
+      newIframe.title = "YouTube video player";
+      newIframe.allowFullscreen = true;
+      newIframe.src = buildEmbedUrl(currentVideoId, currentMode);
+
+      if (currentMode === "nocookie") {
+        newIframe.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture");
+        newIframe.setAttribute("referrerpolicy", "no-referrer");
+      } else if (currentMode === "education") {
+        newIframe.setAttribute("allow", "autoplay; fullscreen; encrypted-media");
+        newIframe.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+      } else {
+        newIframe.setAttribute("allow", "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share");
+        newIframe.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+      }
+
+      container.replaceChild(newIframe, oldIframe);
+      document.querySelectorAll(".mode-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.mode === currentMode);
+      });
+
+      const modeNames = {
+        nocookie: "YouTube Nocookie（プライバシー強化・Cookieなし）",
+        education: "YouTube Education（教育向け・字幕ON / 注釈OFF）",
+        embed: "通常埋め込み（フル機能・JS API有効）"
+      };
+      document.getElementById("currentModeInfo").textContent = `現在の再生モード: ${modeNames[currentMode]}`;
+    }
+
+    function switchMode(mode) {
+      currentMode = mode;
+      if (currentVideoId) updatePlayer();
+    }
+
+    function tryNextMode() {
+      const order = ["nocookie", "education", "embed"];
+      switchMode(order[(order.indexOf(currentMode) + 1) % order.length]);
+    }
+
+
+    // ====== 動画コメント取得（YouTube Data API v3 / Piped / Invidious） ======
+    async function loadVideoComments(videoId) {
+      const statusEl = document.getElementById("commentsStatus");
+      const listEl = document.getElementById("commentsList");
+      if (!videoId || !statusEl || !listEl) return;
+
+      statusEl.textContent = "コメントを読み込み中...";
+      listEl.innerHTML = "";
+
+      const renderItems = (items) => {
+        listEl.innerHTML = "";
+        if (!items.length) {
+          statusEl.textContent = "コメントがありません（または無効になっています）。";
+          return;
+        }
+        statusEl.textContent = `コメント ${items.length}件を表示中`;
+        items.forEach(c => {
+          const el = document.createElement("div");
+          el.className = "comment-item";
+          const avatar = c.avatar || "https://www.gstatic.com/youtube/img/creator/no_avatar.png";
+          const likes = c.likes ? ` 👍 ${Number(c.likes).toLocaleString()}` : "";
+          el.innerHTML = `
+            <img class="comment-avatar" src="${escapeHtml(avatar)}" alt="" loading="lazy" />
+            <div class="comment-content">
+              <div class="comment-author-row">
+                <span class="comment-author">${escapeHtml(c.author || "匿名")}</span>
+                <span class="comment-meta">${escapeHtml(c.time || "")}${likes}</span>
+              </div>
+              <div class="comment-text">${escapeHtml(c.text || "")}</div>
+            </div>
+          `;
+          listEl.appendChild(el);
+        });
+      };
+
+      const apiKey = (localStorage.getItem(KEYS.apiKey) || "").trim();
+      if (apiKey) {
+        try {
+          const url = `https://www.googleapis.com/youtube/v3/commentThreads?part=snippet&videoId=${encodeURIComponent(videoId)}&maxResults=25&order=relevance&textFormat=plainText&key=${encodeURIComponent(apiKey)}`;
+          const res = await fetch(url);
+          const data = await res.json();
+          if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+          const items = (data.items || []).map(i => {
+            const s = i.snippet?.topLevelComment?.snippet || {};
+            return {
+              author: s.authorDisplayName,
+              avatar: s.authorProfileImageUrl,
+              text: s.textDisplay,
+              likes: s.likeCount,
+              time: s.publishedAt ? formatTime(new Date(s.publishedAt).getTime()) : ""
+            };
+          });
+          renderItems(items);
+          return;
+        } catch (err) {
+          statusEl.textContent = `コメントを取得できませんでした（${err.message}）`;
+          return;
+        }
+      }
+
+      // APIキー未設定時は Piped / Invidious から取得
+      const tasks = [
+        ...PIPED_APIS.map(async base => {
+          const data = await fetchWithTimeout(`${base}/comments/${encodeURIComponent(videoId)}`);
+          const items = (data.comments || []).slice(0, 25).map(c => ({
+            author: c.author,
+            avatar: c.thumbnail,
+            text: c.commentText,
+            likes: c.likeCount,
+            time: c.commentedTime
+          }));
+          if (!items.length) throw new Error("empty");
+          return items;
+        }),
+        ...INVIDIOUS_APIS.map(async base => {
+          const data = await fetchWithTimeout(`${base}/api/v1/comments/${encodeURIComponent(videoId)}`);
+          const items = (data.comments || []).slice(0, 25).map(c => ({
+            author: c.author,
+            avatar: c.authorThumbnails?.[0]?.url,
+            text: c.content,
+            likes: c.likeCount,
+            time: c.publishedText
+          }));
+          if (!items.length) throw new Error("empty");
+          return items;
+        })
+      ];
+
+      try {
+        const items = await Promise.any(tasks);
+        renderItems(items);
+      } catch (e) {
+        statusEl.textContent = "コメントを取得できませんでした。右上の「API設定」から YouTube Data API v3 キーを設定すると確実に表示されます。";
+      }
+    }
+
+
+    // ====== SNS（X・Instagram）アカウント検索・投稿表示（非埋め込み） ======
+    function cleanHandle(raw) {
+      return String(raw || "").trim().replace(/^@+/, "").replace(/[^a-zA-Z0-9._]/g, "");
+    }
+
+    async function searchXAccount(e) {
+      e.preventDefault();
+      const handle = cleanHandle(document.getElementById("xUserInput").value);
+      const box = document.getElementById("xResult");
+      if (!handle) {
+        box.innerHTML = `<div class="form-error" style="margin:0;">有効なユーザー名を入力してください。</div>`;
+        return;
+      }
+      const xUrl = `https://x.com/${encodeURIComponent(handle)}`;
+      const rssUrl = `https://nitter.net/${encodeURIComponent(handle)}/rss`;
+
+      box.innerHTML = `
+        <div class="sns-profile-card">
+          <div class="sns-avatar x-bg">${escapeHtml(handle.charAt(0).toUpperCase())}</div>
+          <div class="sns-profile-info">
+            <div class="sns-profile-name">${escapeHtml(handle)}</div>
+            <div class="sns-profile-handle">@${escapeHtml(handle)}</div>
+          </div>
+          <a class="btn btn-sm btn-blue" href="${xUrl}" target="_blank" rel="noopener noreferrer">Xで開く</a>
+        </div>
+        <div id="xPostsStatus" class="status-text" style="margin:0 0 8px;">投稿を取得中...</div>
+        <div id="xPostsList" class="sns-posts-list"></div>
+      `;
+
+      const statusEl = document.getElementById("xPostsStatus");
+      const listEl = document.getElementById("xPostsList");
+
+      try {
+        const res = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}`);
+        const data = await res.json();
+        if (data && data.status === "ok" && Array.isArray(data.items) && data.items.length > 0) {
+          statusEl.textContent = `最新ポスト ${Math.min(data.items.length, 10)}件`;
+          data.items.slice(0, 10).forEach(item => {
+            const tmp = document.createElement("div");
+            tmp.innerHTML = item.description || "";
+            const text = (tmp.textContent || tmp.innerText || item.title || "").trim();
+            const card = document.createElement("div");
+            card.className = "sns-post-item";
+            card.innerHTML = `
+              <div class="sns-post-meta">@${escapeHtml(handle)} ・ ${escapeHtml(item.pubDate || "")}</div>
+              <div class="sns-post-text">${escapeHtml(text)}</div>
+              ${item.link ? `<div style="margin-top:6px;"><a class="btn btn-sm" href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer">元ポストを開く</a></div>` : ""}
+            `;
+            listEl.appendChild(card);
+          });
+          return;
+        }
+        throw new Error("no items");
+      } catch (err) {
+        statusEl.textContent = "";
+        listEl.innerHTML = `
+          <div class="sns-post-item">
+            <div class="sns-post-text">ブラウザからの自動取得が制限されているため、アカウントカードを表示しています。</div>
+            <div class="sns-note">下のボタンから <strong>@${escapeHtml(handle)}</strong> の最新ポストを直接確認できます。</div>
+            <div style="margin-top:8px;">
+              <a class="btn btn-sm btn-blue" href="${xUrl}" target="_blank" rel="noopener noreferrer">@${escapeHtml(handle)} の投稿を見る</a>
+            </div>
+          </div>`;
+      }
+    }
+
+    function searchIGAccount(e) {
+      e.preventDefault();
+      const handle = cleanHandle(document.getElementById("igUserInput").value);
+      const box = document.getElementById("igResult");
+      if (!handle) {
+        box.innerHTML = `<div class="form-error" style="margin:0;">有効なユーザー名を入力してください。</div>`;
+        return;
+      }
+      const igUrl = `https://www.instagram.com/${encodeURIComponent(handle)}/`;
+      const reelsUrl = `https://www.instagram.com/${encodeURIComponent(handle)}/reels/`;
+
+      box.innerHTML = `
+        <div class="sns-profile-card">
+          <div class="sns-avatar ig-bg">${escapeHtml(handle.charAt(0).toUpperCase())}</div>
+          <div class="sns-profile-info">
+            <div class="sns-profile-name">${escapeHtml(handle)}</div>
+            <div class="sns-profile-handle">@${escapeHtml(handle)}</div>
+          </div>
+          <a class="btn btn-sm btn-primary" href="${igUrl}" target="_blank" rel="noopener noreferrer">Instagramで開く</a>
+        </div>
+        <div class="sns-tabs">
+          <button class="sns-tab-btn active" onclick="switchIGTab('${escapeHtml(handle)}', 'posts', this)">投稿</button>
+          <button class="sns-tab-btn" onclick="switchIGTab('${escapeHtml(handle)}', 'reels', this)">リール動画</button>
+        </div>
+        <div id="igTabContent" class="sns-posts-list"></div>
+      `;
+      switchIGTab(handle, 'posts', box.querySelector('.sns-tab-btn'));
+    }
+
+
+    function switchIGTab(handle, tab, btnEl) {
+      document.querySelectorAll('#igResult .sns-tab-btn').forEach(b => b.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+      const content = document.getElementById('igTabContent');
+      if (!content) return;
+      const igUrl = `https://www.instagram.com/${encodeURIComponent(handle)}/`;
+      const reelsUrl = `https://www.instagram.com/${encodeURIComponent(handle)}/reels/`;
+      const targetUrl = tab === 'reels' ? `${reelsUrl}embed/` : `${igUrl}embed/`;
+      const openUrl = tab === 'reels' ? reelsUrl : igUrl;
+      const label = tab === 'reels' ? 'リール動画' : '投稿';
+
+      content.innerHTML = `
+        <div class="sns-post-item" style="padding:0; overflow:hidden;">
+          <div style="padding:10px 12px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--border); flex-wrap:wrap; gap:8px;">
+            <span class="sns-post-meta" style="margin:0;">@${escapeHtml(handle)} ・ ${label}（サイト内表示）</span>
+            <a class="btn btn-sm btn-primary" href="${openUrl}" target="_blank" rel="noopener noreferrer">Instagramで開く</a>
+          </div>
+          <iframe
+            src="${targetUrl}"
+            style="width:100%; height:520px; border:none; background:#121212; display:block;"
+            loading="lazy"
+            allowtransparency="true"
+            title="Instagram ${label}"
+          ></iframe>
+        </div>`;
+    }
+
+    // ====== ホーム・履歴・検索 ======
+    function createVideoCard(video) {
+      const card = document.createElement("div");
+      card.className = "video-card";
+      card.onclick = () => playVideo(video.id, video.title, video.author);
+      const thumbUrl = video.thumbnail || `https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`;
+      card.innerHTML = `
+        <div class="thumb-wrap">
+          <img src="${thumbUrl}" alt="${escapeHtml(video.title)}" loading="lazy" />
+          ${video.duration ? `<span class="duration-badge">${escapeHtml(video.duration)}</span>` : ""}
+        </div>
+        <div class="video-info">
+          <div class="video-title">${escapeHtml(video.title)}</div>
+          <div class="video-meta">${escapeHtml(video.author || "YouTube")}</div>
+        </div>
+      `;
+      return card;
+    }
+
+    function createChannelCard(channel) {
+      const card = document.createElement("div");
+      card.className = "channel-card";
+      card.onclick = () => openChannelPage(channel);
+      const avatar = channel.thumbnail || "https://www.gstatic.com/youtube/img/creator/no_avatar.png";
+      card.innerHTML = `
+        <img class="channel-avatar" src="${avatar}" alt="${escapeHtml(channel.title)}" loading="lazy" />
+        <div class="channel-info">
+          <span class="channel-badge">チャンネル</span>
+          <div class="channel-name">${escapeHtml(channel.title)}</div>
+          <div class="channel-desc">${escapeHtml(channel.description || "クリックしてこのチャンネルの動画を表示")}</div>
+        </div>
+      `;
+      return card;
+    }
+
+    function renderHome() {
+      const grid = document.getElementById("homeGrid");
+      grid.innerHTML = "";
+      RECOMMENDED_VIDEOS.forEach(v => grid.appendChild(createVideoCard(v)));
+      renderHistory();
+    }
+
+    function saveHistory(item) {
+      try {
+        let hist = JSON.parse(localStorage.getItem(KEYS.history) || "[]");
+        hist = hist.filter(h => h.id !== item.id);
+        hist.unshift(item);
+        localStorage.setItem(KEYS.history, JSON.stringify(hist.slice(0, 12)));
+      } catch (e) {}
+    }
+
+    function renderHistory() {
+      const section = document.getElementById("historySection");
+      const grid = document.getElementById("historyGrid");
+      try {
+        const hist = JSON.parse(localStorage.getItem(KEYS.history) || "[]");
+        if (!hist.length) { section.style.display = "none"; return; }
+        section.style.display = "block";
+        grid.innerHTML = "";
+        hist.forEach(v => grid.appendChild(createVideoCard(v)));
+      } catch (e) { section.style.display = "none"; }
+    }
+
+    function clearHistory() {
+      localStorage.removeItem(KEYS.history);
+      renderHistory();
+    }
+
+    async function fetchWithTimeout(url, ms = 5000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), ms);
+      try {
+        const res = await fetch(url, { signal: controller.signal });
+        clearTimeout(timer);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return await res.json();
+      } catch (e) {
+        clearTimeout(timer);
+        throw e;
+      }
+    }
+
+    function displaySearchResults(channels, videos) {
+      const channelSection = document.getElementById("channelSection");
+      const channelGrid = document.getElementById("channelGrid");
+      const videoSection = document.getElementById("videoSection");
+      const searchGrid = document.getElementById("searchGrid");
+      const status = document.getElementById("searchStatus");
+
+      channelGrid.innerHTML = "";
+      searchGrid.innerHTML = "";
+      channelSection.style.display = "none";
+      videoSection.style.display = "none";
+
+      if (!channels.length && !videos.length) {
+        status.textContent = "該当するチャンネルや動画が見つかりませんでした。";
+        return;
+      }
+
+      status.textContent = `チャンネル ${channels.length}件・動画 ${videos.length}件が見つかりました`;
+      if (channels.length > 0) {
+        channelSection.style.display = "block";
+        channels.forEach(c => channelGrid.appendChild(createChannelCard(c)));
+      }
+      if (videos.length > 0) {
+        videoSection.style.display = "block";
+        videos.forEach(v => searchGrid.appendChild(createVideoCard(v)));
+      }
+    }
+
+    async function openChannelPage(channel) {
+      if (!ensureActiveUser()) return;
+      const channelId = channel.id;
+      const channelTitle = channel.title || "チャンネル";
+      const avatarEl = document.getElementById("channelPageAvatar");
+      const titleEl = document.getElementById("channelPageTitle");
+      const statsEl = document.getElementById("channelPageStats");
+      const descEl = document.getElementById("channelPageDesc");
+      const extLink = document.getElementById("channelPageExternalLink");
+      const headingEl = document.getElementById("channelPageHeading");
+      const statusEl = document.getElementById("channelPageStatus");
+      const videosEl = document.getElementById("channelPageVideos");
+      const fallbackEl = document.getElementById("channelPageFallback");
+
+      headingEl.textContent = `${channelTitle} のチャンネルページ`;
+      titleEl.textContent = channelTitle;
+      avatarEl.src = channel.thumbnail || "https://www.gstatic.com/youtube/img/creator/no_avatar.png";
+      avatarEl.alt = channelTitle;
+      statsEl.textContent = "チャンネル情報を読み込み中...";
+      descEl.textContent = channel.description || "";
+      extLink.href = `https://www.youtube.com/channel/${encodeURIComponent(channelId)}`;
+      statusEl.textContent = "最新動画を読み込み中...";
+      videosEl.innerHTML = "";
+      fallbackEl.innerHTML = "";
+      showView("channelView");
+
+      const apiKey = (localStorage.getItem(KEYS.apiKey) || "").trim();
+      if (apiKey) {
+        try {
+          const [chRes, vidRes] = await Promise.all([
+            fetch(`https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&id=${encodeURIComponent(channelId)}&key=${encodeURIComponent(apiKey)}`),
+            fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&order=date&maxResults=24&channelId=${encodeURIComponent(channelId)}&key=${encodeURIComponent(apiKey)}`)
+          ]);
+
+          const chData = await chRes.json();
+          if (chRes.ok && chData.items && chData.items[0]) {
+            const c = chData.items[0];
+            if (c.snippet?.title) {
+              titleEl.textContent = c.snippet.title;
+              headingEl.textContent = `${c.snippet.title} のチャンネルページ`;
+            }
+            if (c.snippet?.thumbnails?.medium?.url || c.snippet?.thumbnails?.default?.url) {
+              avatarEl.src = c.snippet.thumbnails.medium?.url || c.snippet.thumbnails.default?.url;
+            }
+            if (c.snippet?.description) descEl.textContent = c.snippet.description;
+            const subs = c.statistics?.hiddenSubscriberCount
+              ? "登録者数 非公開"
+              : (c.statistics?.subscriberCount ? `登録者数 ${Number(c.statistics.subscriberCount).toLocaleString()}人` : "");
+            const vcount = c.statistics?.videoCount ? `動画 ${Number(c.statistics.videoCount).toLocaleString()}本` : "";
+            statsEl.textContent = [subs, vcount].filter(Boolean).join(" ・ ") || "YouTubeチャンネル";
+          } else {
+            statsEl.textContent = "YouTubeチャンネル";
+          }
+
+          const vidData = await vidRes.json();
+          if (!vidRes.ok) throw new Error(vidData?.error?.message || `HTTP ${vidRes.status}`);
+
+          const videos = (vidData.items || [])
+            .filter(i => i.id && i.id.videoId)
+            .map(i => ({
+              id: i.id.videoId,
+              title: i.snippet?.title || "無題",
+              author: i.snippet?.channelTitle || channelTitle,
+              thumbnail: i.snippet?.thumbnails?.high?.url || i.snippet?.thumbnails?.medium?.url
+            }));
+
+          if (!videos.length) {
+            statusEl.textContent = "このチャンネルの動画は見つかりませんでした。";
+            return;
+          }
+          statusEl.textContent = `最新動画 ${videos.length}件を表示中`;
+          videos.forEach(v => videosEl.appendChild(createVideoCard(v)));
+          return;
+        } catch (err) {
+          statsEl.textContent = "YouTubeチャンネル";
+          statusEl.textContent = "";
+          fallbackEl.innerHTML = `<div class="fallback-box"><h3>チャンネル動画の取得に失敗しました</h3><p>${escapeHtml(err.message)}</p></div>`;
+          return;
+        }
+      }
+
+      // APIキー未設定時は Invidious API でチャンネル情報・動画を取得
+      statsEl.textContent = "YouTubeチャンネル";
+      try {
+        const result = await Promise.any(INVIDIOUS_APIS.map(async base => {
+          const data = await fetchWithTimeout(`${base}/api/v1/channels/${encodeURIComponent(channelId)}`);
+          const vids = (data.latestVideos || data.videos || [])
+            .filter(v => v.videoId)
+            .map(v => ({
+              id: v.videoId,
+              title: v.title || "無題",
+              author: data.author || channelTitle,
+              duration: v.lengthSeconds ? formatDuration(v.lengthSeconds) : ""
+            }));
+          if (!vids.length) throw new Error("empty");
+          return {
+            author: data.author,
+            description: data.description,
+            subCount: data.subCount,
+            thumbnail: data.authorThumbnails?.[0]?.url,
+            videos: vids
+          };
+        }));
+
+        if (result.author) {
+          titleEl.textContent = result.author;
+          headingEl.textContent = `${result.author} のチャンネルページ`;
+        }
+        if (result.thumbnail) avatarEl.src = result.thumbnail;
+        if (result.description) descEl.textContent = result.description;
+        if (typeof result.subCount === "number") {
+          statsEl.textContent = `登録者数 ${result.subCount.toLocaleString()}人`;
+        }
+        statusEl.textContent = `最新動画 ${result.videos.length}件を表示中`;
+        result.videos.forEach(v => videosEl.appendChild(createVideoCard(v)));
+      } catch (e) {
+        statusEl.textContent = "";
+        fallbackEl.innerHTML = `
+          <div class="fallback-box">
+            <h3>チャンネル動画を取得できませんでした</h3>
+            <p>右上の <strong>「API設定」</strong> から YouTube Data API v3 キーを設定すると、確実にチャンネルページと動画一覧を表示できます。</p>
+            <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+              <button class="btn" onclick="openApiModal()">APIキーを設定する</button>
+              <a class="btn btn-primary" href="${extLink.href}" target="_blank" rel="noopener noreferrer">YouTube本家で開く</a>
+            </div>
+          </div>`;
+      }
+    }
+
+    async function searchVideos(query) {
+      if (!ensureActiveUser()) return;
+      const channelSection = document.getElementById("channelSection");
+      const channelGrid = document.getElementById("channelGrid");
+      const videoSection = document.getElementById("videoSection");
+      const searchGrid = document.getElementById("searchGrid");
+      const status = document.getElementById("searchStatus");
+      const fallback = document.getElementById("searchFallback");
+
+      document.getElementById("searchHeading").textContent = `「${query}」の検索結果`;
+      status.textContent = "検索中...";
+      channelSection.style.display = "none";
+      videoSection.style.display = "none";
+      channelGrid.innerHTML = "";
+      searchGrid.innerHTML = "";
+      fallback.innerHTML = "";
+      showView("searchView");
+
+      const apiKey = (localStorage.getItem(KEYS.apiKey) || "").trim();
+      if (apiKey) {
+        try {
+          const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video,channel&maxResults=25&q=${encodeURIComponent(query)}&key=${encodeURIComponent(apiKey)}`;
+          const res = await fetch(url);
+          const data = await res.json();
+          if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+
+          const channels = [];
+          const videos = [];
+          (data.items || []).forEach(i => {
+            if (i.id && i.id.kind === "youtube#channel" && i.id.channelId) {
+              channels.push({
+                id: i.id.channelId,
+                title: i.snippet?.title || "チャンネル",
+                description: i.snippet?.description || "",
+                thumbnail: i.snippet?.thumbnails?.medium?.url || i.snippet?.thumbnails?.default?.url
+              });
+            } else if (i.id && i.id.videoId) {
+              videos.push({
+                id: i.id.videoId,
+                title: i.snippet?.title || "無題",
+                author: i.snippet?.channelTitle || "YouTube",
+                thumbnail: i.snippet?.thumbnails?.high?.url || i.snippet?.thumbnails?.medium?.url
+              });
+            }
+          });
+          displaySearchResults(channels, videos);
+          return;
+        } catch (err) {
+          status.textContent = "";
+          fallback.innerHTML = `
+            <div class="fallback-box">
+              <h3>YouTube Data API 検索エラーが発生しました</h3>
+              <p>APIキーが正しいか確認してください。<br><small style="color:#ff8a8a;">${escapeHtml(err.message)}</small></p>
+              <button class="btn btn-primary" onclick="openApiModal()">APIキーを確認・変更する</button>
+            </div>`;
+          return;
+        }
+      }
+
+      const tasks = [
+        ...PIPED_APIS.map(async base => {
+          const data = await fetchWithTimeout(`${base}/search?q=${encodeURIComponent(query)}&filter=videos`);
+          const videos = (data.items || [])
+            .filter(i => i.url && i.url.includes("v="))
+            .map(i => ({
+              id: extractVideoId(i.url.startsWith("http") ? i.url : `https://youtube.com${i.url}`),
+              title: i.title || "無題",
+              author: i.uploaderName || "YouTube",
+              thumbnail: i.thumbnail,
+              duration: i.duration > 0 ? formatDuration(i.duration) : ""
+            }))
+            .filter(i => i.id);
+          if (!videos.length) throw new Error("empty");
+          return { channels: [], videos };
+        }),
+        ...INVIDIOUS_APIS.map(async base => {
+          const data = await fetchWithTimeout(`${base}/api/v1/search?q=${encodeURIComponent(query)}`);
+          if (!Array.isArray(data) || !data.length) throw new Error("empty");
+          const channels = [];
+          const videos = [];
+          data.forEach(i => {
+            if (i.type === "channel" && i.authorId) {
+              channels.push({
+                id: i.authorId,
+                title: i.author || "チャンネル",
+                description: i.description || "",
+                thumbnail: i.authorThumbnails?.[0]?.url || ""
+              });
+            } else if (i.videoId) {
+              videos.push({
+                id: i.videoId,
+                title: i.title || "無題",
+                author: i.author || "YouTube",
+                duration: i.lengthSeconds ? formatDuration(i.lengthSeconds) : ""
+              });
+            }
+          });
+          if (!channels.length && !videos.length) throw new Error("empty");
+          return { channels, videos };
+        })
+      ];
+
+      try {
+        const result = await Promise.any(tasks);
+        displaySearchResults(result.channels, result.videos);
+        return;
+      } catch (e) {}
+
+      status.textContent = "";
+      fallback.innerHTML = `
+        <div class="fallback-box">
+          <h3>公開検索サーバーに接続できませんでした</h3>
+          <p>右上の <strong>「API設定」</strong> から YouTube Data API v3 キーを設定するか、動画のURL/IDを貼って再生してください。</p>
+          <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+            <button class="btn" onclick="openApiModal()">APIキーを設定する</button>
+            <a class="btn btn-primary" href="https://www.youtube.com/results?search_query=${encodeURIComponent(query)}" target="_blank" rel="noopener noreferrer">YouTubeで検索する</a>
+          </div>
+        </div>`;
+    }
+
+    function handleSearch(e) {
+      e.preventDefault();
+      const q = document.getElementById("searchInput").value.trim();
+      if (!q) return;
+      const vid = extractVideoId(q);
+      if (vid) playVideo(vid, `動画 (${vid})`);
+      else searchVideos(q);
+    }
+
+    function quickSearch(keyword, chipEl) {
+      document.querySelectorAll("#categoryChips .chip").forEach(c => c.classList.remove("active"));
+      if (chipEl) chipEl.classList.add("active");
+      if (keyword === "すべて") { showYouTube(); return; }
+      document.getElementById("searchInput").value = keyword;
+      searchVideos(keyword);
+    }
+
+    // ====== みんなチャット ======
+    function renderChat() {
+      const user = getCurrentUser();
+      const isAdmin = user && user.role === "admin";
+      const box = document.getElementById("chatMessages");
+      const chats = getChats();
+      box.innerHTML = "";
+
+      const visible = isAdmin ? chats : chats.filter(m => !m.hidden);
+      if (!visible.length) {
+        box.innerHTML = `<div class="status-text" style="text-align:center;">まだメッセージがありません。最初のコメントを送ってみましょう！</div>`;
+        return;
+      }
+
+      visible.forEach(m => {
+        const el = document.createElement("div");
+        el.className = "chat-msg" + (m.hidden ? " is-hidden" : "");
+        const roleTag = m.role === "admin" ? `<span class="role-badge role-admin">ADMIN</span>` : "";
+        const hiddenTag = m.hidden ? `<span class="role-badge" style="background:#eab308;color:#000;">非表示中</span>` : "";
+        const adminBtns = isAdmin ? `
+          <div class="chat-actions">
+            <button class="btn btn-sm btn-warn" onclick="toggleHideChat('${m.id}')">${m.hidden ? "表示に戻す" : "非表示にする"}</button>
+            <button class="btn btn-sm btn-danger" onclick="deleteChat('${m.id}')">削除</button>
+          </div>` : "";
+        el.innerHTML = `
+          <div class="chat-msg-header">
+            <div class="chat-author">${escapeHtml(m.author)} ${roleTag} ${hiddenTag}</div>
+            <div class="chat-time">${formatTime(m.createdAt)}</div>
+          </div>
+          <div class="chat-body">${escapeHtml(m.text)}</div>
+          ${adminBtns}
+        `;
+        box.appendChild(el);
+      });
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function sendChatMessage(e) {
+      e.preventDefault();
+      const user = ensureActiveUser();
+      if (!user) return;
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      if (!text) return;
+
+      const chats = getChats();
+      chats.push({
+        id: "c_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        author: user.username,
+        role: user.role,
+        text,
+        hidden: false,
+        createdAt: Date.now()
+      });
+      saveChats(chats);
+      input.value = "";
+      renderChat();
+    }
+
+    function toggleHideChat(id) {
+      const user = ensureActiveUser();
+      if (!user || user.role !== "admin") return;
+      const chats = getChats();
+      const msg = chats.find(m => m.id === id);
+      if (msg) {
+        msg.hidden = !msg.hidden;
+        saveChats(chats);
+        renderChat();
+        if (document.getElementById("adminView").classList.contains("active")) renderAdmin();
+      }
+    }
+
+    function deleteChat(id) {
+      const user = ensureActiveUser();
+      if (!user || user.role !== "admin") return;
+      saveChats(getChats().filter(m => m.id !== id));
+      renderChat();
+      if (document.getElementById("adminView").classList.contains("active")) renderAdmin();
+    }
+
+    // ====== DM（ダイレクトメッセージ：名前入力方式・一覧非表示） ======
+    function openDMByName(e) {
+      e.preventDefault();
+      const me = ensureActiveUser();
+      if (!me) return;
+      const input = document.getElementById("dmTargetInput");
+      const err = document.getElementById("dmTargetError");
+      const targetName = input.value.trim();
+      err.textContent = "";
+
+      if (!targetName) {
+        err.textContent = "相手のユーザー名を入力してください。";
+        return;
+      }
+      if (targetName === me.username) {
+        err.textContent = "自分自身にはDMを送れません。";
+        return;
+      }
+
+      const target = getUsers().find(u => u.username === targetName);
+      if (!target) {
+        err.textContent = "そのユーザー名は見つかりませんでした。";
+        return;
+      }
+
+      selectedDMUser = target.username;
+      renderDM();
+    }
+
+    function renderDM() {
+      const me = getCurrentUser();
+      if (!me) return;
+      const titleEl = document.getElementById("dmTargetTitle");
+      const msgBox = document.getElementById("dmMessages");
+      const dmInput = document.getElementById("dmInput");
+
+      if (!selectedDMUser) {
+        titleEl.textContent = "相手のユーザー名を入力して「DMを開く」を押してください";
+        msgBox.innerHTML = `<div class="status-text" style="text-align:center;">セキュリティのため、他のアカウント一覧は表示されません。</div>`;
+        dmInput.disabled = true;
+        return;
+      }
+
+      dmInput.disabled = false;
+      titleEl.textContent = `${selectedDMUser} とのDM`;
+      const conv = getDMs().filter(m =>
+        (m.from === me.username && m.to === selectedDMUser) ||
+        (m.from === selectedDMUser && m.to === me.username)
+      );
+
+      msgBox.innerHTML = "";
+      if (!conv.length) {
+        msgBox.innerHTML = `<div class="status-text" style="text-align:center;">まだDMがありません。メッセージを送ってみましょう！</div>`;
+      } else {
+        conv.forEach(m => {
+          const row = document.createElement("div");
+          row.className = "dm-bubble-row" + (m.from === me.username ? " mine" : "");
+          row.innerHTML = `
+            <div class="dm-bubble">
+              <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:2px;">${escapeHtml(m.from)} ・ ${formatTime(m.createdAt)}</div>
+              <div class="chat-body">${escapeHtml(m.text)}</div>
+            </div>
+          `;
+          msgBox.appendChild(row);
+        });
+      }
+      msgBox.scrollTop = msgBox.scrollHeight;
+    }
+
+    function sendDMMessage(e) {
+      e.preventDefault();
+      const me = ensureActiveUser();
+      if (!me) return;
+      const err = document.getElementById("dmTargetError");
+      if (!selectedDMUser) {
+        err.textContent = "先に相手のユーザー名を入力して「DMを開く」を押してください。";
+        return;
+      }
+      const input = document.getElementById("dmInput");
+      const text = input.value.trim();
+      if (!text) return;
+
+      const dms = getDMs();
+      dms.push({
+        id: "dm_" + Date.now(),
+        from: me.username,
+        to: selectedDMUser,
+        text,
+        createdAt: Date.now()
+      });
+      saveDMs(dms);
+      input.value = "";
+      renderDM();
+    }
+
+    // ====== 管理者ページ ======
+    function renderAdmin() {
+      const me = getCurrentUser();
+      if (!me || me.role !== "admin") return;
+
+      const users = getUsers();
+      const chats = getChats();
+      const activeCount = users.filter(u => u.status === "active").length;
+      const suspendedCount = users.filter(u => u.status === "suspended").length;
+      const bannedCount = users.filter(u => u.status === "banned").length;
+
+      document.getElementById("adminStats").innerHTML = `
+        <div class="stat-card"><div class="label">総アカウント数</div><div class="value">${users.length}</div></div>
+        <div class="stat-card"><div class="label">有効アカウント</div><div class="value" style="color:#4ade80;">${activeCount}</div></div>
+        <div class="stat-card"><div class="label">一時停止</div><div class="value" style="color:#facc15;">${suspendedCount}</div></div>
+        <div class="stat-card"><div class="label">垢BAN</div><div class="value" style="color:#f87171;">${bannedCount}</div></div>
+        <div class="stat-card"><div class="label">チャット件数</div><div class="value">${chats.length}</div></div>
+      `;
+
+      const tbody = document.getElementById("adminUserTable");
+      tbody.innerHTML = "";
+      users.forEach(u => {
+        const tr = document.createElement("tr");
+        const statusText = u.status === "active" ? "有効" : (u.status === "suspended" ? "停止中" : "垢BAN");
+        const statusCls = u.status === "active" ? "status-active" : (u.status === "suspended" ? "status-suspended" : "status-banned");
+        const protectedRoot = u.isRootAdmin;
+
+        tr.innerHTML = `
+          <td><strong>${escapeHtml(u.username)}</strong>${protectedRoot ? " <small style='color:var(--text-muted);'>(初期管理者)</small>" : ""}</td>
+          <td><span class="role-badge ${u.role === "admin" ? "role-admin" : "role-user"}">${u.role === "admin" ? "管理者" : "一般"}</span></td>
+          <td><span class="${statusCls}">${statusText}</span></td>
+          <td>
+            <div class="admin-actions">
+              ${protectedRoot ? "<span style='color:var(--text-muted);font-size:0.8rem;'>変更不可</span>" : `
+                <button class="btn btn-sm btn-blue" onclick="adminToggleRole('${escapeHtml(u.username)}')">${u.role === "admin" ? "管理者を解除" : "管理者にする"}</button>
+                ${u.status !== "active" ? `<button class="btn btn-sm btn-success" onclick="adminSetStatus('${escapeHtml(u.username)}','active')">解除/有効化</button>` : ""}
+                ${u.status !== "suspended" ? `<button class="btn btn-sm btn-warn" onclick="adminSetStatus('${escapeHtml(u.username)}','suspended')">アカウント停止</button>` : ""}
+                ${u.status !== "banned" ? `<button class="btn btn-sm btn-danger" onclick="adminSetStatus('${escapeHtml(u.username)}','banned')">垢BAN</button>` : ""}
+              `}
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      const chatList = document.getElementById("adminChatList");
+      chatList.innerHTML = "";
+      if (!chats.length) {
+        chatList.innerHTML = `<div class="status-text">チャットコメントはありません。</div>`;
+      } else {
+        chats.slice().reverse().forEach(m => {
+          const el = document.createElement("div");
+          el.className = "chat-msg" + (m.hidden ? " is-hidden" : "");
+          el.innerHTML = `
+            <div class="chat-msg-header">
+              <div class="chat-author">${escapeHtml(m.author)} ${m.hidden ? '<span class="role-badge" style="background:#eab308;color:#000;">非表示中</span>' : ""}</div>
+              <div class="chat-time">${formatTime(m.createdAt)}</div>
+            </div>
+            <div class="chat-body">${escapeHtml(m.text)}</div>
+            <div class="chat-actions">
+              <button class="btn btn-sm btn-warn" onclick="toggleHideChat('${m.id}')">${m.hidden ? "表示に戻す" : "非表示にする"}</button>
+              <button class="btn btn-sm btn-danger" onclick="deleteChat('${m.id}')">削除</button>
+            </div>
+          `;
+          chatList.appendChild(el);
+        });
+      }
+    }
+
+    function adminToggleRole(username) {
+      const me = ensureActiveUser();
+      if (!me || me.role !== "admin") return;
+      const users = getUsers();
+      const target = users.find(u => u.username === username);
+      if (!target || target.isRootAdmin) return;
+      target.role = target.role === "admin" ? "user" : "admin";
+      saveUsers(users);
+      renderAdmin();
+    }
+
+    function adminSetStatus(username, status) {
+      const me = ensureActiveUser();
+      if (!me || me.role !== "admin") return;
+      const users = getUsers();
+      const target = users.find(u => u.username === username);
+      if (!target || target.isRootAdmin) return;
+      target.status = status;
+      saveUsers(users);
+      renderAdmin();
+    }
+
+    // 初期化
+    updateApiIndicator();
+    initAuthFlow();
+  </script>
+</body>
+</html>
